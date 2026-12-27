@@ -247,6 +247,14 @@
             }
             break;
 
+          // MDBList's name for the Rotten Tomatoes audience score
+          case "popcorn":
+            ratings.rottenTomatoesAudience = {
+              score: rating.value,
+              votes: rating.votes || 0,
+            };
+            break;
+
           case "metacritic":
             ratings.metacritic = {
               score: rating.value,

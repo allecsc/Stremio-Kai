@@ -469,12 +469,22 @@
       const metadataConfig = getModule("config")?.METADATA_CONFIG;
       const ttl = metadataConfig?.cacheTTL?.metadata || 7 * 24 * 60 * 60 * 1000;
 
+      // Titles cached before the MDBList key was added have no MDBList ratings: fetch
+      // them without waiting for the TTL, once per title and session
+      this.mdblistAttempts ??= new Set();
+      const needsMdblist =
+        entry.ratings?.mdblist == null &&
+        !!getModule("mdblistFetcher")?.isAvailable() &&
+        !this.mdblistAttempts.has(entry.imdb);
+
       if (
+        !needsMdblist &&
         entry.lastEnrichedPrivate &&
         Date.now() - entry.lastEnrichedPrivate < ttl
       ) {
         return null; // Already enriched recently
       }
+      if (needsMdblist) this.mdblistAttempts.add(entry.imdb);
 
       if (!this.hasPrivateApiAvailable()) {
         return null;
@@ -494,6 +504,7 @@
         if (privateData && privateData.metaSourcePrivate) {
           const updatePayload = {
             ...privateData,
+            lastEnrichedPrivate: Date.now(),
             id: entry.id,
             imdb: entry.imdb,
             type: entry.type,
