@@ -241,6 +241,32 @@
     }
 
     /**
+     * Fetch the episodes of a season in the user's language
+     * @param {number} tmdbId - TMDB TV ID
+     * @param {number} season - Season number (0 for specials)
+     * @returns {Promise<Object[]|null>} TMDB episode objects or null
+     */
+    async fetchSeason(tmdbId, season) {
+      const apiKey = this.getApiKey();
+      if (!apiKey) return null;
+
+      const userLang =
+        window.MetadataModules?.preferences?.get("language") || "en";
+      const url = `${this.apiBase}/tv/${tmdbId}/season/${season}?api_key=${apiKey}&language=${userLang}`;
+
+      const result = await getFetchUtils().makeRequest(url, {
+        timeout: TIMEOUT_MS,
+      });
+      if (!result.ok) {
+        if (result.status === 429) {
+          getApiKeys()?.markRateLimited("TMDB");
+        }
+        return null;
+      }
+      return result.data.episodes || null;
+    }
+
+    /**
      * Fetch alternative titles for a title
      * @param {number} tmdbId - TMDB ID
      * @param {string} type - 'movie' or 'series'
