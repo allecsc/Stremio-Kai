@@ -363,8 +363,10 @@
         return null;
       }
 
-      // Skip if already has MAL rating in unified format
-      if (entry?.ratings?.mal?.score != null) return null;
+      // Skip if already has MAL rating in unified format. MDBList gives the rating too, but not
+      // the genres, themes and demographic: those only come from Jikan, along with malUrl
+      const hasRating = entry?.ratings?.mal?.score != null;
+      if (hasRating && entry.malUrl) return null;
 
       let malId = null;
       const malIds = Array.isArray(entry?.mal)
@@ -429,8 +431,12 @@
         try {
           const jikanData = await fetcher.fetchJikanData(malId, priority);
           if (jikanData) {
+            const { genres, interests, demographics, malUrl, rankMal } =
+              jikanData;
             const updatePayload = {
-              ...jikanData,
+              ...(hasRating
+                ? { genres, interests, demographics, malUrl, rankMal }
+                : jikanData),
               id: entry.id,
               imdb: entry.imdb,
               type: entry.type,

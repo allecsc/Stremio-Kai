@@ -90,8 +90,8 @@ class MetadataStorage {
       for (const genre of genres) {
         if (typeof genre !== "string") continue;
 
-        // Split on " & " and process each part
-        const parts = genre.split(" & ");
+        // Split on " & " (escaped by the fetchers) and process each part
+        const parts = genre.split(/ (?:&|&amp;) /);
         for (const part of parts) {
           const trimmed = part.trim();
           const lower = trimmed.toLowerCase();

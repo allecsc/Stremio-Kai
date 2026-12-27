@@ -1236,52 +1236,19 @@
       }
 
       // 2. Genre/Tag Clicks
-      const genreBadge = event.target.closest(".metadata-popup-genre-badge"); // We reuse this class for badges
+      const genreBadge = event.target.closest(
+        ".metadata-popup-genre-badge, .metadata-popup-demographic-badge", // We reuse these classes for badges
+      );
       if (genreBadge) {
-        const genre = genreBadge.dataset.genre;
-        const type = genreBadge.dataset.type; // 'movie' or 'series'
+        const { genre, type, anime } = genreBadge.dataset; // type: 'movie' or 'series'
 
         if (genre && type) {
-          this.handleGenreClick(genre, type);
+          window.location.href = window.MetadataModules.genreLinks.getUrl(
+            genre,
+            type,
+            anime === "true",
+          );
         }
-      }
-    }
-
-    handleGenreClick(genre, type) {
-      // Standard Cinemeta Genres (Safe for Discover)
-      const STANDARD_GENRES = new Set([
-        "action",
-        "adventure",
-        "animation",
-        "biography",
-        "comedy",
-        "crime",
-        "documentary",
-        "drama",
-        "family",
-        "fantasy",
-        "history",
-        "horror",
-        "mystery",
-        "romance",
-        "sci-fi",
-        "sport",
-        "thriller",
-        "war",
-        "western",
-        "reality-tv",
-        "talk-show",
-        "game-show",
-      ]);
-
-      const lowerGenre = genre.toLowerCase();
-
-      if (STANDARD_GENRES.has(lowerGenre)) {
-        window.location.href = `#/discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/${type}/top?genre=${encodeURIComponent(
-          genre,
-        )}`;
-      } else {
-        window.location.href = `#/search?search=${encodeURIComponent(genre)}`;
       }
     }
 
