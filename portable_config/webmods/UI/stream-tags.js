@@ -220,6 +220,12 @@
     }
   }
 
+  // "4K" in wide letters, to tell it from 1080p at a glance
+  const LETTERS_4K =
+    '<svg viewBox="0 0 43.6 20" aria-hidden="true">' +
+    '<path fill-rule="evenodd" d="M11.5 0H17V12H20.5V16H17V20H12.2V16H0V12ZM12.2 5.6V12H5.8Z"/>' +
+    '<path d="M24 0H28.9V8L36.6 0H43L33.8 9.4L43.6 20H37.2L30.6 12.8L28.9 14.5V20H24Z"/></svg>';
+
   function render(box, tags) {
     let row = box.querySelector(`:scope > .${TAGS_CLASS}`);
     if (!tags.length) return row?.remove();
@@ -232,7 +238,14 @@
       ...tags.map(([kind, text]) => {
         const tag = document.createElement("span");
         tag.className = kind;
-        tag.textContent = text;
+        if (text === "4K") {
+          tag.classList.add("uhd");
+          tag.setAttribute("role", "img");
+          tag.setAttribute("aria-label", text);
+          tag.innerHTML = LETTERS_4K;
+        } else {
+          tag.textContent = text;
+        }
         return tag;
       }),
     );
