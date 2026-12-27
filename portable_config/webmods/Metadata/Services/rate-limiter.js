@@ -50,6 +50,13 @@ class GlobalRateLimiter {
                 lastRequest: 0,
                 interval: 1000,          // 1 req/sec
                 useTimestamp: true
+            },
+            anilist: {
+                queue: [],
+                processing: false,
+                lastRequest: 0,
+                interval: 1000,          // 1 req/sec
+                useTimestamp: true
             }
         };
 
@@ -121,6 +128,17 @@ class GlobalRateLimiter {
      */
     async makeJikanRequest(url, options = {}, priority = false) {
         return this.makeRequest('jikan', url, options, priority);
+    }
+
+    /**
+     * Enqueues an AniList API request with rate limiting (1 request/second)
+     * @param {string} url - Full API URL to request
+     * @param {RequestInit} [options={}] - Fetch options (GraphQL query in the body)
+     * @param {boolean} [priority=false] - Priority flag
+     * @returns {Promise<any>} Resolves with parsed JSON response
+     */
+    async makeAnilistRequest(url, options = {}, priority = false) {
+        return this.makeRequest('anilist', url, options, priority);
     }
 
     // ==========================================

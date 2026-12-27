@@ -22,6 +22,7 @@
       rottenTomatoes: true,
       metacritic: true,
       mal: true,
+      anilist: true,
       trakt: true,
       letterboxd: true,
     },

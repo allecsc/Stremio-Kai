@@ -17,6 +17,7 @@
   const LOGOS = {
     imdb: "https://upload.wikimedia.org/wikipedia/commons/5/57/IMDb_Logo_Rectangle.svg",
     mal: "https://upload.wikimedia.org/wikipedia/commons/9/9b/MyAnimeList_favicon.svg",
+    anilist: "https://anilist.co/img/icons/icon.svg",
     letterboxd:
       "https://a.ltrbxd.com/logos/letterboxd-decal-dots-neg-rgb-500px.png",
     mdblist: "https://mdblist.com/static/mdblist_logo.png",
@@ -230,6 +231,17 @@
           </span>`;
       }
       html += malUrl ? "</button>" : "</div>";
+    }
+
+    // AniList, next to MAL (loaded by anime-ratings.js)
+    const anilist = metadata.ratings?.anilist;
+    if (show("anilist") && anilist) {
+      hasRatings = true;
+      html += `
+        <button class="${prefix}-item" onclick="event.stopPropagation(); window.open('https://anilist.co/anime/${anilist.id}', '_blank')" title="AniList">
+          <img src="${LOGOS.anilist}" class="${prefix}-logo" alt="AniList" decoding="async">
+          <span class="${prefix}-anilist">${anilist.score}%</span>
+        </button>`;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

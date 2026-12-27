@@ -98,6 +98,12 @@
     return containers[0] || null;
   }
 
+  // ID of the open page, e.g. { kitsu: "8671" }
+  function getRouteIds() {
+    const { source, id } = RouteDetector.getRouteState();
+    return { [source]: id };
+  }
+
   /**
    * Route detector and ID extractor with caching
    */
@@ -403,7 +409,9 @@
       // FIX: Do not require imdbButton to exist to create our ratings.
       // We only use imdbButton to remove it later.
       if (window.PopupTemplates?.createRatingsSection) {
-        const html = window.PopupTemplates.createRatingsSection(metadata);
+        const html = window.PopupTemplates.createRatingsSection(
+          window.MetadataModules.animeRatings.apply(metadata, getRouteIds()),
+        );
         if (html) {
           ratingsWrapper = document.createElement("div");
           ratingsWrapper.className = CONFIG.RATINGS_CLASS;
@@ -1421,10 +1429,33 @@
 
       if (metadata) {
         this.currentMetadata = metadata;
+        this.loadAnimeRatings(metadata);
         const container = getMetaContainer();
         if (container) {
           this.injectIfReady(container);
         }
+      }
+    }
+
+    async loadAnimeRatings(metadata) {
+      const { animeRatings } = window.MetadataModules;
+      const ids = getRouteIds();
+      const isNew = await animeRatings.load(metadata, ids);
+      if (!isNew || this.currentMetadata !== metadata) return;
+
+      const html = window.PopupTemplates.createRatingsSection(
+        animeRatings.apply(metadata, ids),
+      );
+      const row = document.querySelector(`.${CONFIG.RATINGS_CLASS}`);
+      if (row) {
+        row.innerHTML = html;
+        return;
+      }
+      // Already shown without any rating: build it again to add the row
+      const container = getMetaContainer();
+      if (html && container?.classList.contains(CONFIG.MARKER_CLASS)) {
+        MetadataInjector.clearInjectedContent();
+        this.injectIfReady(container);
       }
     }
 

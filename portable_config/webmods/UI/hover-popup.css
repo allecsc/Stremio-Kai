@@ -431,7 +431,8 @@
 }
 
 /* MAL Rating Style */
-.metadata-popup-rating-mal {
+.metadata-popup-rating-mal,
+.metadata-popup-rating-anilist {
     font-weight: 600 !important;
     font-size: 0.875rem !important;
     color: #e0e0e0 !important;

@@ -225,6 +225,7 @@
     RATING_PROVIDERS: [
       { id: "imdb", label: "IMDb" },
       { id: "mal", label: "MyAnimeList" },
+      { id: "anilist", label: "AniList" },
       { id: "mdblist", label: "MDBList" },
       { id: "rottenTomatoes", label: "Rotten Tomatoes (Critics)" },
       { id: "rottenTomatoesAudience", label: "Rotten Tomatoes (Audience)" },
