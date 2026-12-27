@@ -42,6 +42,17 @@
     sub_reject_keywords: "kai-smart-track-reject-sub-keywords",
   };
 
+  /**
+   * Anime opened from a Kitsu, MAL or AniList catalog has no IMDb ID in the route.
+   * Returns its own ID instead (e.g. "kitsu:49877"), or null for any other title.
+   */
+  function getAnimeTitleId(state) {
+    if (!state || state.id || !state.animeIds) return null;
+    const [source, id] =
+      Object.entries(state.animeIds).find(([, value]) => value) || [];
+    return id ? `${source}:${id}` : null;
+  }
+
   function getRouteDiagnostic(state = window.RouteDetector?.getRouteState?.()) {
     return {
       view: state?.view ?? null,
@@ -304,6 +315,8 @@
       ]),
     );
 
+    const routeState = window.RouteDetector?.getRouteState?.();
+
     const payload = JSON.stringify({
       sub_preferred_langs: subLangs,
       audio_preferred_langs: audioLangs,
@@ -320,9 +333,7 @@
       use_forced_for_native: customConfig.use_forced_for_native,
 
       // Context for Smart Memory (Persistence)
-      title_id: window.RouteDetector
-        ? window.RouteDetector.getRouteState().id
-        : null,
+      title_id: routeState?.id || getAnimeTitleId(routeState),
       remember_track_selection: localProfile.rememberTrackSelection ?? false,
       subtitle_selection_mode: localProfile.subtitleSelectionMode || "default",
 
@@ -366,6 +377,114 @@
   }
 
   /**
+   * Same messages as onRouteChange, for anime whose route has no IMDb ID.
+   * Without them there is no skip prompt, anime profile or preferred subtitle language.
+   */
+  function sendAnimePlayback(state, reason) {
+    const hash = window.location.hash;
+
+    // Enough to skip by chapters; IntroDB needs the IMDb episode looked up below
+    sendContentMetadata({ type: state.type, id: null });
+    sendTrackSelectorConfig(0, {
+      configSequence: ++trackConfigSequence,
+      reason,
+      route: getRouteDiagnostic(state),
+      startedAtMs: Date.now(),
+    });
+    sendTrackSelectorLanguage(getAnimeTitleId(state), "Japanese", "found");
+    sendNotifySkipConfig();
+    sendAnimeProfile(state);
+
+    if (state.type !== "series") return;
+    findImdbEpisode(state, hash)
+      .then((episode) => {
+        if (episode && window.location.hash === hash) {
+          sendContentMetadata({ type: "series", ...episode });
+        }
+      })
+      .catch((e) =>
+        console.warn("[MPV Bridge] IMDb episode lookup failed:", e?.message),
+      );
+  }
+
+  function sendAnimeProfile(state) {
+    sendAnimeMetadata(
+      null,
+      { isAnime: true, animeReason: "anime-id" },
+      state.type,
+    );
+  }
+
+  async function fetchJson(url) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
+
+  /**
+   * Finds the IMDb season and episode of an anime episode. Anime catalogs number each
+   * season from 1, so episodes are matched by air date.
+   * @returns {Promise<{id: string, season: number, episode: number}|null>}
+   */
+  async function findImdbEpisode(state, hash) {
+    // #/player/{stream}/{streamAddon}/{metaAddon}/series/{id}/{videoId}
+    const [, , metaAddon, , id, videoId] = hash
+      .split("/")
+      .slice(2)
+      .map(decodeURIComponent);
+    if (!videoId || !/^https:\/\/.+\/manifest\.json$/.test(metaAddon)) return null;
+
+    const { mal, anilist, kitsu } = state.animeIds;
+    const [source, sourceId] = kitsu
+      ? ["kitsu", kitsu]
+      : mal
+        ? ["myanimelist", mal]
+        : ["anilist", anilist];
+    if (!sourceId) return null;
+
+    const [ids, animeMeta] = await Promise.all([
+      fetchJson(
+        `https://arm.haglund.dev/api/v2/ids?source=${source}&id=${encodeURIComponent(sourceId)}`,
+      ),
+      fetchJson(
+        metaAddon.replace(
+          /manifest\.json$/,
+          `meta/series/${encodeURIComponent(id)}.json`,
+        ),
+      ),
+    ]);
+    const imdbId = Array.isArray(ids?.imdb) ? ids.imdb[0] : ids?.imdb;
+    const video = animeMeta?.meta?.videos?.find((v) => v.id === videoId);
+    if (!/^tt\d+$/.test(imdbId || "") || !video?.released) return null;
+
+    const imdbMeta = await fetchJson(
+      `https://v3-cinemeta.strem.io/meta/series/${imdbId}.json`,
+    );
+    const released = new Date(video.released);
+    const episodeNumber = (v) => Number(v.episode ?? v.number);
+    let matches = (imdbMeta?.meta?.videos || []).filter(
+      (v) =>
+        v.season > 0 &&
+        Math.abs(new Date(v.released) - released) <= 36 * 60 * 60 * 1000,
+    );
+    if (matches.length > 1) {
+      // Several episodes aired together: the TVDB season tells them apart
+      matches = matches.filter(
+        (v) =>
+          v.season === ids["thetvdb-season"] &&
+          episodeNumber(v) === Number(video.episode),
+      );
+    }
+    return matches.length === 1
+      ? {
+          id: imdbId,
+          season: matches[0].season,
+          episode: episodeNumber(matches[0]),
+        }
+      : null;
+  }
+
+  /**
    * Handle route change - check if entering player
    */
   function onRouteChange(event) {
@@ -375,7 +494,16 @@
     window.RouteDetector.invalidateCache();
     const state = window.RouteDetector.getRouteState();
 
-    if (state.view !== "PLAYER" || !state.id) return;
+    if (state.view !== "PLAYER") return;
+    if (!state.id) {
+      if (state.animeIds) {
+        sendAnimePlayback(
+          state,
+          event?.type === "hashchange" ? "hashchange" : "initial-route",
+        );
+      }
+      return;
+    }
 
     // Send content type to notify_skip immediately (no async dependency)
     sendContentMetadata(state);
@@ -506,6 +634,10 @@
           startedAtMs: Date.now(),
         });
         sendNotifySkipConfig();
+        if (!state.id && state.animeIds) {
+          sendAnimeProfile(state);
+          return;
+        }
         // Re-send anime/profile metadata (HDR, Ultrawide, etc.)
         waitForMetadata(state.id, state.type, 0, {
           reason,
