@@ -61,7 +61,7 @@
 
   // Cuts the title off, so a film called "Cam" or "Web" does not get that source
   const TITLE_END =
-    /(?<![A-Za-z0-9])(?:(?:19|20)\d\d(?![\dpi])|s\d{1,2}[ .]?e\d{1,3}|s\d{1,2}|\d{1,2}x\d{2,3}|\d{3,4}[pi]|4k|(?:bd|blu-?ray|web(?:-?(?:dl|rip))?)(?=[ .-]*\d{3,4}p))(?![A-Za-z0-9])/i;
+    /(?<![A-Za-z0-9])(?:(?:19|20)\d\d(?![\dpi])|s\d{1,2}[ .]?e\d{1,3}|s\d{1,2}|\d{1,2}x\d{2,3}|\d{3,4}[pi]|4k|[xh][ .]?26[45]|hevc|\d{1,2}[ -]?bits?|(?:bd|blu-?ray|web(?:-?(?:dl|rip))?)(?=[ .-]*\d{3,4}p))(?![A-Za-z0-9])/i;
   function withoutTitle(line) {
     const match = TITLE_END.exec(line);
     return match ? line.slice(match.index) : line;
