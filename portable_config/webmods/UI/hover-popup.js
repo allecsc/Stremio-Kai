@@ -1232,6 +1232,8 @@ class MetadataHoverPopupService {
       return;
     }
 
+    metadata = this.applySeason(metadata, container);
+
     // Merge with any pending enrichment
     if (this.pendingEnrichment) {
       // Deep merge - new data takes precedence
@@ -1408,6 +1410,23 @@ class MetadataHoverPopupService {
     });
   }
 
+  /**
+   * Anime catalogs have a card per season, while the database has one entry per show:
+   * use the card's title and its own ratings, now or as soon as they arrive.
+   */
+  applySeason(metadata, container) {
+    const { animeRatings } = window.MetadataModules;
+    const ids = container._mediaInfo;
+    animeRatings.load(metadata, ids).then((isNew) => {
+      if (isNew) this.queueEnrichmentUpdate(metadata, container);
+    });
+    const isSeason = ids.mal || ids.anilist || ids.kitsu;
+    return {
+      ...animeRatings.apply(metadata, ids),
+      title: (isSeason && ids.title) || metadata.title,
+    };
+  }
+
   // Load metadata for popup content
   async loadMetadataForPopup(container, popup) {
     try {
@@ -1431,6 +1450,8 @@ class MetadataHoverPopupService {
         );
         return;
       }
+
+      container._mediaInfo = mediaInfo;
 
       PopupUtils.log("debug", "Extracted media info:", mediaInfo);
 
@@ -1468,7 +1489,9 @@ class MetadataHoverPopupService {
             "debug",
             "Priority processing successful for new title, showing content",
           );
-          const content = this.generatePopupContent(priorityData);
+          const content = this.generatePopupContent(
+            this.applySeason(priorityData, container),
+          );
           this.updatePopupContent(content, () =>
             this.triggerOscarEntranceAnimation(popup),
           );
@@ -1518,7 +1541,9 @@ class MetadataHoverPopupService {
             });
         }
 
-        const content = this.generatePopupContent(existingMetadata);
+        const content = this.generatePopupContent(
+          this.applySeason(existingMetadata, container),
+        );
         this.updatePopupContent(content, () =>
           this.triggerOscarEntranceAnimation(popup),
         );
@@ -1563,7 +1588,9 @@ class MetadataHoverPopupService {
               .catch(() => {});
           }
 
-          const content = this.generatePopupContent(priorityData);
+          const content = this.generatePopupContent(
+            this.applySeason(priorityData, container),
+          );
           this.updatePopupContent(content, () =>
             this.triggerOscarEntranceAnimation(popup),
           );

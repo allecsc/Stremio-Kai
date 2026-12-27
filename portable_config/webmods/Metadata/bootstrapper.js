@@ -8,6 +8,7 @@ const MetadataBootstrapper = {
     "config",
     "rateLimiter",
     "ratingsUtils", // Shared ratings utility (must load before hoverPopup)
+    "animeRatings",
     "metadataFetcher",
     "idConversion",
     "titleSearch",
