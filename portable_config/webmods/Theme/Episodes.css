@@ -424,4 +424,17 @@
     z-index: 3;
 }
 
+/* Fit longer translations of "Prev" and "Next" (Stremio sets 6.5rem) */
+.seasons-bar-container-nOZjG .prev-season-button-bs1GQ,
+.seasons-bar-container-nOZjG .next-season-button-RrYAq {
+    width: auto;
+    min-width: 6.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.seasons-bar-container-nOZjG .prev-season-button-bs1GQ .label-uJbfD,
+.seasons-bar-container-nOZjG .next-season-button-RrYAq .label-uJbfD {
+    white-space: nowrap;
+}
+
 /*=====  End of SIDE DRAWER MENU  ======*/

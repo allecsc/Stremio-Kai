@@ -603,6 +603,8 @@ mp.register_script_message("notify-skip-config", function(json)
     local data = utils.parse_json(json)
     if not data then return end
     
+    skip_toast.language = data.language
+
     local changed = false
     if data.auto_skip ~= nil and config.opts.auto_skip ~= data.auto_skip then
         config.opts.auto_skip = data.auto_skip

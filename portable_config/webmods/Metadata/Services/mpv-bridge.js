@@ -358,6 +358,7 @@
       auto_skip: localStorage.getItem("kai-notify-auto-skip") === "true",
       show_notification:
         localStorage.getItem("kai-notify-show-notifications") !== "false", // Default true
+      language: window.KaiLocalization?.getInterfaceLocale() || "en",
     };
 
     const payload = JSON.stringify(config);

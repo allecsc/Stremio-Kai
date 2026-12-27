@@ -235,7 +235,7 @@
     findAdvancedCategory() {
       const labels = Array.from(document.querySelectorAll(".label-FFamJ"));
       for (const label of labels) {
-        if (label.textContent.trim() === "Advanced") {
+        if (window.StremioLabels.is(label.textContent, "advanced")) {
           return label.closest(".section-category-container-EOuS0");
         }
       }
@@ -371,7 +371,12 @@
   // SettingsLifecycleManager - Handles setup and cleanup of settings injection
   const SettingsLifecycleManager = {
     init() {
-      if (state.settingsInitialized) return;
+      if (
+        state.settingsInitialized &&
+        document.querySelector(".player-clock-settings-option")
+      ) {
+        return;
+      }
       if (!window.location.hash.startsWith(CONFIG.SETTINGS_ROUTE)) return;
 
       state.settingsInitialized = true;
