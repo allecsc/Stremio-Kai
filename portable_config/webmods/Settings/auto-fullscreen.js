@@ -56,9 +56,11 @@
   };
 
   const UIManager = {
-    findOptionByLabel(labelText) {
+    findOptionByLabel(labelKey) {
       const labels = Array.from(document.querySelectorAll(".label-FFamJ"));
-      const label = labels.find((el) => el.textContent.trim() === labelText);
+      const label = labels.find((el) =>
+        window.StremioLabels.is(el.textContent, labelKey),
+      );
       return label ? label.closest(".option-container-EGlcv") : null;
     },
 
@@ -114,7 +116,7 @@
     inject() {
       if (document.querySelector(".auto-fullscreen-option")) return true;
 
-      const uiLanguageOption = this.findOptionByLabel("UI Language");
+      const uiLanguageOption = this.findOptionByLabel("uiLanguage");
       if (!uiLanguageOption) return false;
 
       // Create Option from scratch

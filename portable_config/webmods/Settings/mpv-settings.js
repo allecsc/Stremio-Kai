@@ -151,7 +151,6 @@
   }
 
   const SETTINGS_CONTAINER_SELECTOR = ".settings-content-lLXmk";
-  const TARGET_SECTION_LABEL = "Player";
 
   // Icons (Moved to bottom of file)
   const ICONS = {};
@@ -237,7 +236,10 @@
       const el = document.createElement("div");
       el.className = "option-container-mO9yW button-container-zVLH6";
       if (isSelected) el.classList.add("selected");
-      if (isSpecial) el.style.borderBottom = "1px solid rgba(255,255,255,0.05)";
+      if (isSpecial) {
+        el.dataset.special = "";
+        el.style.borderBottom = "1px solid rgba(255,255,255,0.05)";
+      }
 
       el.tabIndex = 0;
       el.title = label;
@@ -301,9 +303,8 @@
             innerContainer
               .querySelectorAll(".option-container-mO9yW")
               .forEach((el) => {
-                // Ignore special options
-                if (el.textContent === "None" || el.textContent === "All")
-                  return;
+                // Ignore special options (None/All)
+                if ("special" in el.dataset) return;
 
                 if (!el.classList.contains("selected")) {
                   el.classList.add("selected");
@@ -836,7 +837,7 @@
   function findTargetSection() {
     const titles = document.querySelectorAll(".section-title-Nt71Z");
     for (const title of titles) {
-      if (title.textContent.trim() === TARGET_SECTION_LABEL) {
+      if (window.StremioLabels.is(title.textContent, "player")) {
         // The title is a direct child of the section container in the user's HTML
         return title.closest(".section-container-twzKQ");
       }
@@ -1257,18 +1258,18 @@
     let controlsContainer = null;
 
     for (const label of allLabels) {
-      const text = label.textContent.trim();
-      if (text === "Audio") {
+      const text = label.textContent;
+      if (window.StremioLabels.is(text, "audio")) {
         // This label is likely inside the header div
         audioHeaderInfo = label.closest(".section-category-container-EOuS0");
       }
-      if (text === "Subtitles") {
+      if (window.StremioLabels.is(text, "subtitles")) {
         subtitleHeaderInfo = label.closest(".section-category-container-EOuS0");
       }
-      if (text === "Advanced") {
+      if (window.StremioLabels.is(text, "advanced")) {
         advancedHeaderInfo = label.closest(".section-category-container-EOuS0");
       }
-      if (text === "Controls") {
+      if (window.StremioLabels.is(text, "controls")) {
         controlsContainer = label.closest(".section-container-twzKQ");
       }
     }
@@ -1344,7 +1345,7 @@
         if (!document.querySelector(".kai-mpv-setting")) {
           const controlsLabel = Array.from(
             document.querySelectorAll(".label-FFamJ"),
-          ).find((l) => l.textContent.trim() === "Controls");
+          ).find((l) => window.StremioLabels.is(l.textContent, "controls"));
 
           if (controlsLabel) {
             const target = findTargetSection();

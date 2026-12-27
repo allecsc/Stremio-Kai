@@ -1211,7 +1211,9 @@
             window.location.hash = "#/";
           } else if (actionToDispatch === "PLAYER_NEXT_VIDEO") {
             if (window.location.hash.startsWith("#/player")) {
-              const nextBtn = document.querySelector('div[title="Next Video"]');
+              const nextBtn = Array.from(
+                document.querySelectorAll("div[title]"),
+              ).find((el) => window.StremioLabels.is(el.title, "nextVideo"));
               if (nextBtn) {
                 nextBtn.dispatchEvent(
                   new MouseEvent("mousedown", {
