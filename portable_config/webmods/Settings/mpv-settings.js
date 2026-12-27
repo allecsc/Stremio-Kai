@@ -33,6 +33,7 @@
     // Smart Track Logic
     MATCH_AUDIO: "kai-smart-track-match-audio",
     USE_FORCED_SUBS: "kai-smart-track-use-forced",
+    SPANISH_VARIANT: "kai-smart-track-spanish-variant",
 
     REJECT_AUDIO: "kai-smart-track-reject-audio",
     REJECT_SUBS: "kai-smart-track-reject-subs",
@@ -74,6 +75,12 @@
     { value: "off", label: "Passthrough (Default)" },
     { value: "night", label: "Night Mode (Reduce Bass & Rumble)" },
     { value: "voice", label: "Voice Clarity (Boost Dialogue)" },
+  ];
+
+  const SPANISH_VARIANTS = [
+    { value: "", label: "No Preference" },
+    { value: "spain", label: "Spain" },
+    { value: "latin", label: "Latin America" },
   ];
 
   // Languages (Moved to bottom of file)
@@ -1044,6 +1051,19 @@
       ),
     );
 
+    audioFrag.appendChild(
+      createDropdownOption(
+        "Preferred Spanish Variant",
+        "Audio and subtitles to pick when a title has Spanish from both regions.",
+        SPANISH_VARIANTS,
+        safeGet(STORAGE_KEYS.SPANISH_VARIANT, ""),
+        (val) => {
+          safeSet(STORAGE_KEYS.SPANISH_VARIANT, val);
+          sendConfigUpdate();
+        },
+      ),
+    );
+
     const currentRejectAudioKw = safeGet(STORAGE_KEYS.REJECT_AUDIO_KEYWORDS, [
       "commentary",
       "descriptive, audio description",
@@ -1396,6 +1416,7 @@
     return {
       match_audio_to_video: getBool(STORAGE_KEYS.MATCH_AUDIO),
       use_forced_for_native: getBool(STORAGE_KEYS.USE_FORCED_SUBS),
+      spanish_variant: localStorage.getItem(STORAGE_KEYS.SPANISH_VARIANT) || "",
 
       audio_reject_langs: getList(STORAGE_KEYS.REJECT_AUDIO),
       sub_reject_langs: getList(STORAGE_KEYS.REJECT_SUBS),

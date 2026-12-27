@@ -36,6 +36,7 @@
   const SMART_TRACK_STORAGE_KEYS = {
     match_audio_to_video: "kai-smart-track-match-audio",
     use_forced_for_native: "kai-smart-track-use-forced",
+    spanish_variant: "kai-smart-track-spanish-variant",
     audio_reject_langs: "kai-smart-track-reject-audio",
     sub_reject_langs: "kai-smart-track-reject-subs",
     audio_reject_keywords: "kai-smart-track-reject-audio-keywords",
@@ -318,6 +319,7 @@
 
       match_audio_to_video: customConfig.match_audio_to_video,
       use_forced_for_native: customConfig.use_forced_for_native,
+      spanish_variant: customConfig.spanish_variant,
 
       // Context for Smart Memory (Persistence)
       title_id: window.RouteDetector

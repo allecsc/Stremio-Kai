@@ -72,6 +72,7 @@ local config = {
     -- Behavior
     match_audio_to_video = false,  -- When true, prefer audio matching video track language
     use_forced_for_native = false, -- When true, select forced subs when audio matches their language
+    spanish_variant = "",          -- "spain", "latin" or "" (no preference)
     debug_logging = true
 }
 
@@ -429,6 +430,9 @@ expand_language_aliases = function(value)
     local normalized = normalize_language(value):gsub("_", "-")
     if normalized == "" or normalized == "none" then return normalized end
 
+    -- OpenSubtitles codes for Spanish from Spain and from Latin America
+    if normalized == "spn" or normalized == "spl" then normalized = "spa" end
+
     local exact_group = state.language_alias_index[normalized]
     if exact_group then return exact_group end
 
@@ -482,6 +486,49 @@ end
 
 local function preference_matches_language(saved_value, track_value)
     return languages_match(saved_value, track_value, "saved-preference")
+end
+
+local function title_has_any(title, words)
+    for _, word in ipairs(words) do
+        if title:find(word, 1, true) then return true end
+    end
+    return false
+end
+
+-- Returns "spain" or "latin", or nil if the track is not Spanish or does not say.
+-- The region code (es-ES, es-419, es-MX) is more reliable than the title.
+local function get_spanish_variant(track)
+    local lang = normalize_language(track.lang):gsub("_", "-")
+    if lang == "spn" then return "spain" end
+    if lang == "spl" then return "latin" end
+
+    local base, region = lang:match("^(%a+)%-?(%w*)")
+    if base ~= "es" and base ~= "spa" and base ~= "spanish" then return nil end
+    if region == "es" then return "spain" end
+    if #region == 2 or #region == 3 then return "latin" end
+
+    local title = normalize_track_title(track.title)
+    if title_has_any(title, { "latin", "latam", "mexic", "méxic", "419" }) then return "latin" end
+    if title_has_any(title, { "castilian", "castellan", "europe", "spain", "españa" }) then return "spain" end
+    return nil
+end
+
+-- 0 for the wanted variant, 1 for tracks that do not say theirs, 2 for the other one
+local function rank_spanish_variant(track, wanted)
+    local variant = wanted and wanted ~= "" and get_spanish_variant(track)
+    if not variant then return 1 end
+    return variant == wanted and 0 or 2
+end
+
+-- Same tracks, best variant first. The rest of the order does not change.
+local function sort_by_spanish_variant(tracks, wanted)
+    local sorted = {}
+    for rank = 0, 2 do
+        for _, track in ipairs(tracks) do
+            if rank_spanish_variant(track, wanted) == rank then table.insert(sorted, track) end
+        end
+    end
+    return sorted
 end
 
 local function track_ids_equal(left, right)
@@ -662,6 +709,7 @@ local function evaluate_track(track, track_type, cfg)
 
     local score = {
         lang_priority = 999,
+        region_priority = 1,
         variant_priority = track_type == "sub" and (is_track_sdh(track) and 1 or 0) or 0,
         keyword_priority = 999,
         source_priority = track_type == "sub" and (track.external == true and 1 or 0) or 0,
@@ -672,6 +720,7 @@ local function evaluate_track(track, track_type, cfg)
     local lang_match, lang_pos = matches_language(lang, cfg.preferred_langs)
     if lang_match then
         score.lang_priority = lang_pos
+        score.region_priority = rank_spanish_variant(track, config.spanish_variant)
         log_debug(string.format("    + Language match at priority %d", lang_pos))
     end
 
@@ -690,6 +739,7 @@ local function evaluate_track(track, track_type, cfg)
             branch = "scored-selection",
             track = compact_track(track),
             lang_priority = score.lang_priority,
+            region_priority = score.region_priority,
             variant_priority = score.variant_priority,
             keyword_priority = score.keyword_priority,
             source_priority = score.source_priority,
@@ -707,6 +757,10 @@ local function is_better_score(score_a, score_b)
     -- Language priority (lower is better)
     if score_a.lang_priority < score_b.lang_priority then return true end
     if score_a.lang_priority > score_b.lang_priority then return false end
+
+    -- Same language: the user's regional variant first
+    if score_a.region_priority < score_b.region_priority then return true end
+    if score_a.region_priority > score_b.region_priority then return false end
 
     -- Prefer regular subtitles over SDH, but keep SDH as a fallback unless
     -- the user's rejection keywords explicitly disable it.
@@ -816,7 +870,7 @@ local function select_audio_by_original_language(track_list)
 
     local cfg = parse_config()["audio"]
 
-    for _, track in ipairs(track_list) do
+    for _, track in ipairs(sort_by_spanish_variant(track_list, config.spanish_variant)) do
         if track.type == "audio" and track.lang then
             if languages_match(original_language, track.lang, "original-language-audio") then
                 if cfg and matches_language(track.lang, cfg.reject_langs) then
@@ -898,7 +952,7 @@ local function select_forced_sub_for_native(track_list)
         end
     end
 
-    local selected = prefer_embedded_candidate(candidates)
+    local selected = prefer_embedded_candidate(sort_by_spanish_variant(candidates, config.spanish_variant))
     if selected then
         -- For native forced subs, we override rejection rules (e.g. "forced" keyword)
         log_info(string.format("Selected forced sub #%d for native audio (%s) [Override Rejection]", selected.id, alang))
@@ -944,7 +998,7 @@ local function select_forced_sub_only(track_list)
         end
     end
 
-    local selected = prefer_embedded_candidate(candidates)
+    local selected = prefer_embedded_candidate(sort_by_spanish_variant(candidates, config.spanish_variant))
     if selected then
         log_info(string.format("Selected forced sub #%d matching audio (%s) [Mode: Forced]", selected.id, alang))
         trace("selection-result", { branch = "forced-sub-mode", audio_lang = alang, audio_lang_group = expand_language_aliases(alang), source_priority = selected.external == true and 1 or 0, track = compact_track(selected) })
@@ -1127,7 +1181,8 @@ local function check_stored_preference(track_list)
     -- A manual per-show choice is authoritative and bypasses automatic
     -- rejection rules. Track IDs can change between episodes, so restore by
     -- language aliases and persisted subtitle traits instead.
-    for _, track in ipairs(track_list) do
+    local saved_audio_variant = show_pref.audio and show_pref.audio.spanish_variant or config.spanish_variant
+    for _, track in ipairs(sort_by_spanish_variant(track_list, saved_audio_variant)) do
         if track.type == "audio" and show_pref.audio and not found_aid then
             if preference_matches_language(show_pref.audio.lang, track.lang) then
                 found_aid = track.id
@@ -1163,6 +1218,8 @@ local function check_stored_preference(track_list)
                 end
             end
         end
+
+        candidates = sort_by_spanish_variant(candidates, show_pref.sub.spanish_variant or config.spanish_variant)
 
         -- Prefer the exact saved label, then an equivalent SDH/full variant.
         if saved_title ~= "" then
@@ -1221,7 +1278,8 @@ local function get_track_details(id, track_type)
                 -- Save the complete alias group. Future restore happens before
                 -- bridge config may arrive, so this record must be self-contained.
                 lang = expand_language_aliases(t.lang or "unknown"),
-                is_forced = is_forced
+                is_forced = is_forced,
+                spanish_variant = get_spanish_variant(t)
             }
             if track_type == "sub" then
                 details.title = type(t.title) == "string" and t.title or nil
@@ -1745,6 +1803,7 @@ local function update_config(json_data)
             sub_reject_keywords = new_config.sub_reject_keywords,
             match_audio_to_video = new_config.match_audio_to_video,
             use_forced_for_native = new_config.use_forced_for_native,
+            spanish_variant = new_config.spanish_variant,
             title_id = new_config.title_id,
             remember_track_selection = new_config.remember_track_selection,
             subtitle_selection_mode = new_config.subtitle_selection_mode,
@@ -1810,6 +1869,11 @@ local function update_config(json_data)
         log_debug("  Updated use_forced_for_native: " .. tostring(config.use_forced_for_native))
     end
 
+    if new_config.spanish_variant ~= nil then
+        config.spanish_variant = new_config.spanish_variant
+        log_debug("  Updated spanish_variant: " .. tostring(config.spanish_variant))
+    end
+
     if new_config.language_alias_groups ~= nil then
         update_language_alias_groups(new_config.language_alias_groups)
     end
@@ -1841,6 +1905,7 @@ local function update_config(json_data)
         match_audio_to_video = config.match_audio_to_video,
         original_language = state.title_id and state.original_languages[state.title_id] or nil,
         use_forced_for_native = config.use_forced_for_native,
+        spanish_variant = config.spanish_variant,
         alias_groups = state.language_alias_group_count,
         audio = state.parsed_config.audio,
         sub = state.parsed_config.sub,
