@@ -1,0 +1,69 @@
+/* Tags below each stream (stream-tags.js) */
+.kai-stream-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.kai-stream-tags span {
+  padding: 0.12rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(10, 12, 12, 0.55);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.kai-stream-tags .resolution {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  font-weight: 700;
+}
+
+.kai-stream-tags .uhd {
+  display: inline-flex;
+  align-items: center;
+  border-color: #ffd400;
+  background: #000;
+  color: #ffd400;
+}
+
+.kai-stream-tags .uhd svg {
+  height: 0.68rem;
+  fill: currentColor;
+}
+
+.kai-stream-tags .source {
+  border-color: rgba(201, 182, 255, 0.35);
+  color: #c9b6ff;
+}
+
+.kai-stream-tags .picture {
+  border-color: rgba(255, 210, 122, 0.4);
+  color: #ffd27a;
+}
+
+.kai-stream-tags .video {
+  border-color: rgba(159, 227, 180, 0.35);
+  color: #9fe3b4;
+}
+
+.kai-stream-tags .audio {
+  border-color: rgba(156, 207, 255, 0.35);
+  color: #9ccfff;
+}
+
+.kai-stream-tags .version {
+  border-color: rgba(255, 159, 184, 0.45);
+  color: #ff9fb8;
+}
+
+.kai-stream-tags .group {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
