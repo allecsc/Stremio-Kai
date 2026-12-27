@@ -110,8 +110,25 @@ end
 --                            SKIP TOAST                                       --
 --============================================================================--
 
+-- Translations by interface language (sent by mpv-bridge.js); English is the fallback
+local TRANSLATIONS = {
+    es = {
+        ["Skip Intro"] = "Saltar intro",
+        ["Skip Outro"] = "Saltar final",
+        ["Skip Recap"] = "Saltar resumen",
+        ["Skip Preview"] = "Saltar avance",
+        ["Skip Prologue"] = "Saltar prólogo",
+        ["Skip?"] = "Saltar",
+        ["Skip Cancelled"] = "Cancelado",
+        ["Fast Forward"] = "Avance rápido",
+        ["Press Tab"] = "Pulsa Tab",
+        ["Press TAB to confirm"] = "Tab para confirmar",
+    },
+}
+
 local SkipToast = {
     -- State
+    language = "en",
     message = "",
     is_prompt = false,
     hint_text = "Press Tab",
@@ -157,9 +174,12 @@ function SkipToast:update_dimensions()
 end
 
 function SkipToast:set_message(message, is_prompt, hint_text)
-    self.message = message or ""
+    local translations = TRANSLATIONS[self.language] or {}
+    message = message or ""
+    hint_text = hint_text or "Press Tab"
+    self.message = translations[message] or message
     self.is_prompt = is_prompt or false
-    self.hint_text = hint_text or "Press Tab"
+    self.hint_text = translations[hint_text] or hint_text
     self.visible = self.message ~= ""
     self:update_dimensions()
     self:render()
