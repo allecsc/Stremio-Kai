@@ -468,7 +468,56 @@ class DOMTitleProcessor {
       }
     }
 
+    // "Continue Watching" cards have no href, so the type is unknown and, for anime
+    // posters, so is the ID: take both from Stremio's local library
+    if (!ids.type) {
+      const item = this.findInLibrary(img?.src, element.getAttribute("title"));
+      const { id, idSource } = item ? this.parseId(item._id) : {};
+      const known = ["imdb", "mal", "anilist", "kitsu", "tvdb", "tmdb"].find(
+        (source) => ids[source],
+      );
+      if (id && idSource in ids && (!known || ids[idSource] === id)) {
+        ids[idSource] = id;
+        ids.type = item.type || null;
+      }
+    }
+
     return ids;
+  }
+
+  /**
+   * Finds a card's item in the library Stremio keeps in localStorage:
+   * by poster URL or, failing that, by a title that belongs to a single item
+   * @param {string} [posterUrl] - Poster image URL
+   * @param {string} [title] - Card title
+   * @returns {Object|null} Library item or null
+   */
+  findInLibrary(posterUrl, title) {
+    if (!this.library || Date.now() - this.library.readAt > 3000) {
+      const items = ["library_recent", "library"].flatMap((key) => {
+        try {
+          return Object.values(
+            JSON.parse(localStorage.getItem(key))?.items || {},
+          );
+        } catch {
+          return [];
+        }
+      });
+      this.library = {
+        readAt: Date.now(),
+        items: items.filter((item) => typeof item?._id === "string"),
+      };
+    }
+
+    const { items } = this.library;
+    const byPoster =
+      posterUrl && items.find((item) => item.poster === posterUrl);
+    if (byPoster) return byPoster;
+
+    const byTitle = title ? items.filter((item) => item.name === title) : [];
+    return new Set(byTitle.map((item) => item._id)).size === 1
+      ? byTitle[0]
+      : null;
   }
 
   createEmptyResult(titleText, element) {

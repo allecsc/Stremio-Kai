@@ -20,6 +20,13 @@ const POPUP_CONFIG = {
   containerSelector: ".poster-container-qkw48", // Selector for poster containers
 };
 
+// Inlined: the Wikimedia file this used to point to no longer exists (404)
+const OSCAR_ICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#e6b422"><circle cx="32" cy="9" r="5"/><path d="M25 16h14l2 11-5 6-1 15h-6l-1-15-5-6z"/><rect x="24" y="49" width="16" height="4" rx="1"/><rect x="21" y="54" width="22" height="7" rx="1.5"/></svg>',
+  );
+
 // Template functions for generating popup HTML content
 class PopupTemplates {
   static createTitleSection(metadata) {
@@ -198,7 +205,7 @@ class PopupTemplates {
 
     return `
             <div class="oscar-container" title="Academy Award Winner">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/f/f8/Oscar_gold_silhouette.svg"
+                <img src="${OSCAR_ICON}"
                      class="oscar-icon"
                      alt="Academy Award"
                      decoding="async">

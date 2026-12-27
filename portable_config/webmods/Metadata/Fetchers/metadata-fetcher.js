@@ -321,7 +321,7 @@ class MetadataFetcher {
   }
 
   /**
-   * Fetches metadata from Jikan API (MAL)
+   * Fetches metadata from the Tenrai API (MAL), same format as the public Jikan API, which is offline
    *
    * @param {string|number} malId - MAL ID to fetch
    * @param {boolean} priority - Whether this is a priority request
@@ -329,7 +329,7 @@ class MetadataFetcher {
    */
   async fetchJikanData(malId, priority = false) {
     if (!malId) return null;
-    const url = `https://api.jikan.moe/v4/anime/${malId}`;
+    const url = `https://api.tenrai.org/v1/anime/${malId}`;
 
     try {
       const response = await this.rateLimiter.makeJikanRequest(

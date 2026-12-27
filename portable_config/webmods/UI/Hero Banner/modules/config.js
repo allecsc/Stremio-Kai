@@ -89,7 +89,8 @@ window.HeroPlugin.Config = {
     return source.url;
   },
 
-  ANIME_CATALOG_URL: "https://api.jikan.moe/v4/schedules/",
+  // Same format as the public Jikan API, which is offline
+  ANIME_CATALOG_URL: "https://api.tenrai.org/v1/schedules?filter=",
 
   // Catalog Settings
   MOVIE_CATALOG_LIMIT: 10,
