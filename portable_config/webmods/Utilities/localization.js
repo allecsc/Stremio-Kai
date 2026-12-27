@@ -66,6 +66,12 @@
           "Preferir el audio en idioma original",
         "Prioritize audio tracks that match the title's metadata language.":
           "Da prioridad a las pistas de audio en el idioma original del título.",
+        "Preferred Spanish Variant": "Variante de español preferida",
+        "Audio and subtitles to pick when a title has Spanish from both regions.":
+          "Audio y subtítulos que se eligen si un título tiene español de las dos regiones.",
+        "No Preference": "Sin preferencia",
+        Spain: "España",
+        "Latin America": "Latinoamérica",
         "Audio Reject Keywords": "Palabras de audio que descartar",
         "Ignore audio tracks containing these keywords.":
           "Ignora las pistas de audio que contengan estas palabras.",
@@ -230,6 +236,9 @@
         "Next Episode": "Episodio siguiente",
         "Press left stick.": "Pulsa la palanca izquierda.",
         "Press right stick.": "Pulsa la palanca derecha.",
+        // Stream tags
+        "10-bit": "10 bits",
+        Uncensored: "Sin censura",
         // Detail page and hover popup
         "Cast & Crew": "Reparto y equipo",
         Cast: "Reparto",
@@ -461,6 +470,8 @@
         ".metadata-popup-persons-label",
         ".metadata-popup-no-data-text",
         ".metadata-popup-loading",
+        ".kai-stream-tags .video",
+        ".kai-stream-tags .version",
         // Stremio
         ".option-name-container-exGMI",
         ".multiselect-container-w0c9l",
