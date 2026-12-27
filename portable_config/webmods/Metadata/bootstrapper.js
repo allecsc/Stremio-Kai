@@ -14,6 +14,7 @@ const MetadataBootstrapper = {
     "idLookup",
     "metadataStorage",
     "domProcessor",
+    "genreLinks",
     "hoverPopup",
     "apiKeys",
     "preferences",

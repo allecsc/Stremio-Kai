@@ -226,7 +226,9 @@ class PopupTemplates {
         : [metadata.demographics];
       demos.forEach((demo) => {
         if (demo) {
-          allTags.push({ type: "demographic", value: demo });
+          // Only a link if there is an anime catalog for it
+          const isLink = !!window.MetadataModules.genreLinks.getAnimeUrl(demo);
+          allTags.push({ type: "demographic", value: demo, isLink });
           seenTags.add(demo.toLowerCase());
         }
       });
@@ -285,6 +287,8 @@ class PopupTemplates {
     allTags.push(...animeHighlights);
     allTags.push(...standardGenres);
 
+    const isAnime = !!window.AnimeDetection?.detect(metadata).isAnime;
+
     // Certification badge HTML (first in tags row)
     const certificationDef =
       window.MetadataModules?.ratingsUtils?.getContentRatingDefinition(
@@ -307,8 +311,8 @@ class PopupTemplates {
                               ? "anime-highlight"
                               : "";
 
-                            return tag.type === "genre"
-                              ? `<span class="metadata-popup-${tag.type}-badge ${highlightClass}" data-type="${metadata.type}" data-genre="${tag.value}">${tag.value}</span>`
+                            return tag.type === "genre" || tag.isLink
+                              ? `<span class="metadata-popup-${tag.type}-badge ${highlightClass}" data-type="${metadata.type}" data-anime="${isAnime}" data-genre="${tag.value}">${tag.value}</span>`
                               : `<span class="metadata-popup-${tag.type}-badge">${tag.value}</span>`;
                           })
                           .join("")}
@@ -900,7 +904,7 @@ class MetadataHoverPopupService {
         return;
       }
 
-      const genreBadge = event.target.closest(".metadata-popup-genre-badge");
+      const genreBadge = event.target.closest("[data-genre]");
       if (genreBadge) {
         this.handleGenreClick(event);
       }
@@ -1697,7 +1701,7 @@ class MetadataHoverPopupService {
 
   // Handle genre click events
   handleGenreClick(event) {
-    const genreBadge = event.target.closest(".metadata-popup-genre-badge");
+    const genreBadge = event.target.closest("[data-genre]");
     if (!genreBadge) return;
 
     const genre = genreBadge.dataset.genre;
@@ -1711,51 +1715,11 @@ class MetadataHoverPopupService {
       genreBadge.classList.remove("clicked");
     }, 200);
 
-    // Standard Cinemeta Genres (Safe for Discover)
-    // These keys map to what the official router expects
-    const STANDARD_GENRES = new Set([
-      "action",
-      "adventure",
-      "animation",
-      "biography",
-      "comedy",
-      "crime",
-      "documentary",
-      "drama",
-      "family",
-      "fantasy",
-      "history",
-      "horror",
-      "mystery",
-      "romance",
-      "sci-fi",
-      "sport",
-      "thriller",
-      "war",
-      "western",
-      "reality-tv",
-      "talk-show",
-      "game-show",
-    ]);
-
-    const lowerGenre = genre.toLowerCase();
-
-    if (STANDARD_GENRES.has(lowerGenre)) {
-      // Safe to use Discover page
-      PopupUtils.log(
-        "debug",
-        `Navigating to Discover (Standard Genre): ${genre}`,
-      );
-      const discoverUrl = `#/discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/${type}/top?genre=${encodeURIComponent(
-        genre,
-      )}`;
-      window.location.href = discoverUrl;
-    } else {
-      // Unsafe/Custom Tag (Interests, Niche Genres) -> Fallback to Search
-      PopupUtils.log("debug", `Navigating to Search (Custom Tag): ${genre}`);
-      const searchUrl = `#/search?search=${encodeURIComponent(genre)}`;
-      window.location.href = searchUrl;
-    }
+    window.location.href = window.MetadataModules.genreLinks.getUrl(
+      genre,
+      type,
+      genreBadge.dataset.anime === "true",
+    );
 
     // Hide popup immediately after navigation
     PopupUtils.hidePopup(this.popup);
